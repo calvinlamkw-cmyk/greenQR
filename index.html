@@ -21,11 +21,15 @@
     .meta { font-size: 0.85rem; color: var(--muted); word-break: break-all; }
     button.primary { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--accent); color: #052e16; font-size: 1rem; font-weight: 700; cursor: pointer; }
     button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
-    .output { background: #020617; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; white-space: pre-wrap; word-break: break-word; min-height: 110px; max-height: 320px; overflow: auto; }
-    .qr-box { display: flex; justify-content: center; align-items: center; min-height: 160px; background: #ffffff; border-radius: 12px; padding: 12px; }
+    .countdown { text-align: center; font-size: 0.9rem; font-weight: 600; color: #86efac; min-height: 1.2rem; }
+    .countdown.expired { color: #fca5a5; }
+    .output { background: #020617; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; white-space: pre-wrap; word-break: break-word; min-height: 100px; max-height: 260px; overflow: auto; }
+    .qr-box { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; min-height: 220px; background: #ffffff; color: #0f172a; border-radius: 12px; padding: 14px; }
     .qr-box:empty { display: none; }
-    .qr-box img { max-width: 240px; max-height: 240px; }
+    .qr-box img, .qr-box canvas { max-width: 240px; max-height: 240px; width: 220px; height: 220px; }
+    .qr-code-text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; color: #334155; word-break: break-all; text-align: center; }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body>
   <div class="app">
@@ -39,6 +43,7 @@
     <div id="panel" class="panel" style="display:none;">
       <div id="accountInfo" class="meta"></div>
       <button id="fetchBtn" class="primary" type="button">Get QR</button>
+      <div id="countdown" class="countdown"></div>
       <div id="qrBox" class="qr-box"></div>
       <div id="output" class="output">Ready.</div>
     </div>
@@ -46,11 +51,13 @@
   <script>
     let accounts = [];
     let activeIndex = 0;
+    let countdownTimer = null;
 
     const tabsEl = document.getElementById("tabs");
     const panelEl = document.getElementById("panel");
     const infoEl = document.getElementById("accountInfo");
     const fetchBtn = document.getElementById("fetchBtn");
+    const countdownEl = document.getElementById("countdown");
     const qrBoxEl = document.getElementById("qrBox");
     const outputEl = document.getElementById("output");
     const fileInput = document.getElementById("jsonFile");
@@ -64,6 +71,42 @@
     relayInput.addEventListener("change", function () {
       localStorage.setItem("green_qr_relay", relayInput.value.trim());
     });
+
+    function clearCountdown() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      countdownEl.textContent = "";
+      countdownEl.classList.remove("expired");
+    }
+
+    function startCountdown(expiresAt, ttl) {
+      clearCountdown();
+      let targetMs = null;
+      if (expiresAt) {
+        const parsed = Date.parse(expiresAt);
+        if (!Number.isNaN(parsed)) targetMs = parsed;
+      }
+      if (!targetMs && typeof ttl === "number" && ttl > 0) {
+        targetMs = Date.now() + ttl * 1000;
+      }
+      if (!targetMs) return;
+
+      const tick = () => {
+        const remSec = Math.floor((targetMs - Date.now()) / 1000);
+        if (remSec <= 0) {
+          countdownEl.textContent = "QR expired — tap Get QR to refresh";
+          countdownEl.classList.add("expired");
+          clearInterval(countdownTimer);
+        } else {
+          countdownEl.textContent = "Expires in " + remSec + "s";
+          countdownEl.classList.remove("expired");
+        }
+      };
+      tick();
+      countdownTimer = setInterval(tick, 1000);
+    }
 
     fileInput.addEventListener("change", async function (e) {
       const file = e.target.files && e.target.files[0];
@@ -107,26 +150,41 @@
       const acc = accounts[activeIndex];
       if (!acc) return;
       panelEl.style.display = "flex";
+      clearCountdown();
       qrBoxEl.innerHTML = "";
       outputEl.textContent = "Ready.";
       const dev = acc.deviceId || acc["X-Device-Id"] || "(none)";
-      infoEl.textContent = (acc.name || "Account") + "  Device: " + dev;
+      infoEl.textContent = (acc.name || "Account") + " • Device: " + dev;
     }
 
-    function renderQrIfPresent(data) {
+    function renderQrFromResponse(data) {
       qrBoxEl.innerHTML = "";
       if (!data || typeof data !== "object") return;
-      const raw = data.qr_code || data.qrcode || data.qr || data.token || data.data || "";
+      const raw = data.token || data.qr_code || data.qrcode || data.qr || data.data || "";
       if (typeof raw !== "string" || !raw) return;
-      if (raw.startsWith("data:image/")) {
+
+      if (raw.startsWith("data:image/") || (/^https?:\/\//i.test(raw) && /\.(png|jpg|jpeg|webp|gif)(\?|$)/i.test(raw))) {
         const img = document.createElement("img");
         img.src = raw;
         qrBoxEl.appendChild(img);
-      } else if (/^https?:\/\//i.test(raw) && /\.(png|jpg|jpeg|webp|gif)(\?|$)/i.test(raw)) {
-        const img = document.createElement("img");
-        img.src = raw;
-        qrBoxEl.appendChild(img);
+        return;
       }
+
+      const canvasHolder = document.createElement("div");
+      qrBoxEl.appendChild(canvasHolder);
+      if (typeof QRCode !== "undefined") {
+        new QRCode(canvasHolder, {
+          text: raw,
+          width: 220,
+          height: 220,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+
+      const caption = document.createElement("div");
+      caption.className = "qr-code-text";
+      caption.textContent = raw;
+      qrBoxEl.appendChild(caption);
     }
 
     fetchBtn.addEventListener("click", async function () {
@@ -143,6 +201,7 @@
         deviceId: (acc.deviceId || acc["X-Device-Id"] || "").trim()
       };
       fetchBtn.disabled = true;
+      clearCountdown();
       outputEl.textContent = "Requesting via relay...";
       qrBoxEl.innerHTML = "";
       try {
@@ -156,7 +215,10 @@
         try {
           const json = JSON.parse(text);
           formatted = JSON.stringify(json, null, 2);
-          renderQrIfPresent(json);
+          if (res.ok) {
+            renderQrFromResponse(json);
+            startCountdown(json.expires_at, json.ttl);
+          }
         } catch (_) {}
         outputEl.textContent = "HTTP " + res.status + "\n\n" + formatted;
       } catch (err) {
