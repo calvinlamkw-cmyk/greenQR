@@ -194,6 +194,34 @@ function copyToken() {
   document.getElementById("statusText").textContent = "Copied dynamic QR token.";
 }
 
+function renderQrValue(qrVal, expVal) {
+  if (!qrVal) return;
+  hideErr();
+  latestQrToken = qrVal.trim();
+  const qrBox = document.getElementById("qrBox");
+  qrBox.style.display = "inline-block";
+  qrBox.innerHTML = "";
+  new QRCode(qrBox, { text: latestQrToken, width: 220, height: 220 });
+  document.getElementById("tokenBox").textContent = latestQrToken;
+  if (expVal) {
+    expiresAtMs = Date.parse(expVal);
+    document.getElementById("statusText").textContent = `calvin  Expires: ${expVal}`;
+  } else {
+    expiresAtMs = Date.now() + 300 * 1000;
+    document.getElementById("statusText").textContent = "calvin  Live QR from iOS Shortcut";
+  }
+}
+
+function applyQrFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  let qr = params.get("qr");
+  const exp = params.get("exp");
+  if (!qr && window.location.hash.startsWith("#qr=")) {
+    qr = decodeURIComponent(window.location.hash.slice(4));
+  }
+  if (qr) renderQrValue(qr, exp);
+}
+
 async function fetchQr() {
   const acc = accounts.find(x => x.id === activeId);
   if (!acc) {
@@ -217,14 +245,10 @@ async function fetchQr() {
     if (!resp.ok || !data.token) {
       throw new Error(`HTTP ${resp.status}: ${txt.slice(0, 240)}`);
     }
-    latestQrToken = data.token;
-    const qrBox = document.getElementById("qrBox");
-    qrBox.style.display = "inline-block";
-    qrBox.innerHTML = "";
-    new QRCode(qrBox, { text: latestQrToken, width: 220, height: 220 });
-    document.getElementById("tokenBox").textContent = latestQrToken;
-    document.getElementById("statusText").textContent = `${acc.label}  Expires: ${data.expires_at || "N/A"}`;
-    expiresAtMs = data.expires_at ? Date.parse(data.expires_at) : (Date.now() + (data.ttl || 300) * 1000);
+    renderQrValue(data.token, data.expires_at || "");
+    if (data.ttl && !data.expires_at) {
+      expiresAtMs = Date.now() + Number(data.ttl) * 1000;
+    }
   } catch (e) {
     document.getElementById("qrBox").style.display = "none";
     showErr(`Safari fetch failed: ${e.message}\nIf app.greenycoins.gov.hk lacks CORS headers for GitHub Pages, run the request via iOS Shortcuts or Scriptable instead.`);
@@ -240,7 +264,7 @@ setInterval(() => {
 loadProfiles();
 renderTabs();
 fillForm();
-if (activeId) fetchQr(); else document.getElementById("editorCard").style.display = "block";
+applyQrFromUrl();
 </script>
 </body>
 </html>
