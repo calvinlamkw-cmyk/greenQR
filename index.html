@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -44,19 +44,37 @@
     </div>
   </div>
   <script>
-    let accounts = [], activeIndex = 0;
-    const tabsEl = document.getElementById("tabs"), panelEl = document.getElementById("panel"), infoEl = document.getElementById("accountInfo"), fetchBtn = document.getElementById("fetchBtn"), qrBoxEl = document.getElementById("qrBox"), outputEl = document.getElementById("output"), fileInput = document.getElementById("jsonFile"), relayInput = document.getElementById("relayUrl");
-    const savedRelay = localStorage.getItem("green_qr_relay");
-    if (savedRelay) relayInput.value = savedRelay;
-    relayInput.addEventListener("change", () => localStorage.setItem("green_qr_relay", relayInput.value.trim()));
+    let accounts = [];
+    let activeIndex = 0;
 
-    fileInput.addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
+    const tabsEl = document.getElementById("tabs");
+    const panelEl = document.getElementById("panel");
+    const infoEl = document.getElementById("accountInfo");
+    const fetchBtn = document.getElementById("fetchBtn");
+    const qrBoxEl = document.getElementById("qrBox");
+    const outputEl = document.getElementById("output");
+    const fileInput = document.getElementById("jsonFile");
+    const relayInput = document.getElementById("relayUrl");
+
+    const savedRelay = localStorage.getItem("green_qr_relay");
+    if (savedRelay) {
+      relayInput.value = savedRelay;
+    }
+
+    relayInput.addEventListener("change", function () {
+      localStorage.setItem("green_qr_relay", relayInput.value.trim());
+    });
+
+    fileInput.addEventListener("change", async function (e) {
+      const file = e.target.files && e.target.files[0];
       if (!file) return;
       try {
-        const parsed = JSON.parse(await file.text());
+        const text = await file.text();
+        const parsed = JSON.parse(text);
         const list = Array.isArray(parsed) ? parsed : parsed.accounts;
-        if (!Array.isArray(list) || list.length === 0) throw new Error("No accounts found in JSON.");
+        if (!Array.isArray(list) || list.length === 0) {
+          throw new Error("No accounts found in JSON.");
+        }
         accounts = list;
         activeIndex = 0;
         renderTabs();
@@ -71,12 +89,16 @@
 
     function renderTabs() {
       tabsEl.innerHTML = "";
-      accounts.forEach((acc, idx) => {
+      accounts.forEach(function (acc, idx) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "tab" + (idx === activeIndex ? " active" : "");
-        btn.textContent = acc.name || Account ;
-        btn.onclick = () => { activeIndex = idx; renderTabs(); renderActive(); };
+        btn.textContent = acc.name || ("Account " + (idx + 1));
+        btn.onclick = function () {
+          activeIndex = idx;
+          renderTabs();
+          renderActive();
+        };
         tabsEl.appendChild(btn);
       });
     }
@@ -88,7 +110,7 @@
       qrBoxEl.innerHTML = "";
       outputEl.textContent = "Ready.";
       const dev = acc.deviceId || acc["X-Device-Id"] || "(none)";
-      infoEl.textContent = ${acc.name || "Account"}  Device: emulator-5560;
+      infoEl.textContent = (acc.name || "Account") + "  Device: " + dev;
     }
 
     function renderQrIfPresent(data) {
@@ -107,7 +129,7 @@
       }
     }
 
-    fetchBtn.addEventListener("click", async () => {
+    fetchBtn.addEventListener("click", async function () {
       const acc = accounts[activeIndex];
       if (!acc) return;
       const relay = (acc.proxy || relayInput.value || "").trim();
@@ -135,8 +157,8 @@
           const json = JSON.parse(text);
           formatted = JSON.stringify(json, null, 2);
           renderQrIfPresent(json);
-        } catch {}
-        outputEl.textContent = HTTP \n\n;
+        } catch (_) {}
+        outputEl.textContent = "HTTP " + res.status + "\n\n" + formatted;
       } catch (err) {
         outputEl.textContent = "Relay Failed: " + err.message;
       } finally {
