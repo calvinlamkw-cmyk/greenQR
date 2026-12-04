@@ -13,6 +13,7 @@
     h1 { margin: 0; font-size: 1.1rem; }
     label.btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
     input[type="file"] { display: none; }
+    input.relay { width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 0.85rem; }
     .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
     .tab { flex: 0 0 auto; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 0.95rem; font-weight: 600; cursor: pointer; }
     .tab.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
@@ -23,7 +24,7 @@
     .output { background: #020617; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; white-space: pre-wrap; word-break: break-word; min-height: 110px; max-height: 320px; overflow: auto; }
     .qr-box { display: flex; justify-content: center; align-items: center; min-height: 160px; background: #ffffff; border-radius: 12px; padding: 12px; }
     .qr-box:empty { display: none; }
-    .qr-box img, .qr-box canvas { max-width: 240px; max-height: 240px; }
+    .qr-box img { max-width: 240px; max-height: 240px; }
   </style>
 </head>
 <body>
@@ -33,6 +34,7 @@
       <label class="btn" for="jsonFile">Load JSON</label>
       <input id="jsonFile" type="file" accept=".json,application/json" />
     </div>
+    <input id="relayUrl" class="relay" type="url" placeholder="Cloudflare Worker URL (https://...workers.dev)" value="https://green-qr-relay.calvinlamkw.workers.dev" />
     <div id="tabs" class="tabs"></div>
     <div id="panel" class="panel" style="display:none;">
       <div id="accountInfo" class="meta"></div>
@@ -43,7 +45,10 @@
   </div>
   <script>
     let accounts = [], activeIndex = 0;
-    const tabsEl = document.getElementById("tabs"), panelEl = document.getElementById("panel"), infoEl = document.getElementById("accountInfo"), fetchBtn = document.getElementById("fetchBtn"), qrBoxEl = document.getElementById("qrBox"), outputEl = document.getElementById("output"), fileInput = document.getElementById("jsonFile");
+    const tabsEl = document.getElementById("tabs"), panelEl = document.getElementById("panel"), infoEl = document.getElementById("accountInfo"), fetchBtn = document.getElementById("fetchBtn"), qrBoxEl = document.getElementById("qrBox"), outputEl = document.getElementById("output"), fileInput = document.getElementById("jsonFile"), relayInput = document.getElementById("relayUrl");
+    const savedRelay = localStorage.getItem("green_qr_relay");
+    if (savedRelay) relayInput.value = savedRelay;
+    relayInput.addEventListener("change", () => localStorage.setItem("green_qr_relay", relayInput.value.trim()));
 
     fileInput.addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
@@ -70,7 +75,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "tab" + (idx === activeIndex ? " active" : "");
-        btn.textContent = acc.name || `Account ${idx + 1}`;
+        btn.textContent = acc.name || Account ;
         btn.onclick = () => { activeIndex = idx; renderTabs(); renderActive(); };
         tabsEl.appendChild(btn);
       });
@@ -83,7 +88,7 @@
       qrBoxEl.innerHTML = "";
       outputEl.textContent = "Ready.";
       const dev = acc.deviceId || acc["X-Device-Id"] || "(none)";
-      infoEl.textContent = `${acc.name || "Account"}  Device: ${dev}`;
+      infoEl.textContent = ${acc.name || "Account"}  Device: emulator-5560;
     }
 
     function renderQrIfPresent(data) {
@@ -105,17 +110,25 @@
     fetchBtn.addEventListener("click", async () => {
       const acc = accounts[activeIndex];
       if (!acc) return;
-      const url = acc.endpoint || "https://app.greenycoins.gov.hk/customer/api/v1/dynamic_qrcode";
-      const token = (acc.token || "").replace(/^Bearer\s+/i, "").trim();
-      const deviceId = acc.deviceId || acc["X-Device-Id"] || "";
-      const headers = { "Accept": "application/json" };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-      if (deviceId) headers["X-Device-Id"] = deviceId;
+      const relay = (acc.proxy || relayInput.value || "").trim();
+      if (!relay) {
+        outputEl.textContent = "Enter your Cloudflare Worker URL first.";
+        return;
+      }
+      const payload = {
+        endpoint: acc.endpoint || "https://app.greenycoins.gov.hk/customer/api/v1/dynamic_qrcode",
+        token: (acc.token || "").replace(/^Bearer\s+/i, "").trim(),
+        deviceId: (acc.deviceId || acc["X-Device-Id"] || "").trim()
+      };
       fetchBtn.disabled = true;
-      outputEl.textContent = "Requesting...";
+      outputEl.textContent = "Requesting via relay...";
       qrBoxEl.innerHTML = "";
       try {
-        const res = await fetch(url, { method: "GET", headers });
+        const res = await fetch(relay, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
         const text = await res.text();
         let formatted = text;
         try {
@@ -123,9 +136,9 @@
           formatted = JSON.stringify(json, null, 2);
           renderQrIfPresent(json);
         } catch {}
-        outputEl.textContent = `HTTP ${res.status}\n\n${formatted}`;
+        outputEl.textContent = HTTP \n\n;
       } catch (err) {
-        outputEl.textContent = "Request Failed: " + err.message;
+        outputEl.textContent = "Relay Failed: " + err.message;
       } finally {
         fetchBtn.disabled = false;
       }
