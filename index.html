@@ -1,270 +1,135 @@
-﻿<!doctype html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GREEN$ QR  Pilot</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GREEN$ QR</title>
   <style>
-    :root {
-      --bg: #0f172a; --card: #1e293b; --border: #334155;
-      --text: #e2e8f0; --muted: #94a3b8; --accent: #16a34a; --btn: #2563eb;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); }
-    .wrap { max-width: 720px; margin: 0 auto; }
-    h1 { font-size: 20px; margin: 0 0 6px; }
-    .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .tab { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 600; cursor: pointer; }
-    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
-    button { padding: 9px 14px; border-radius: 8px; border: 0; font-weight: 600; cursor: pointer; color: #fff; background: var(--btn); }
-    button.secondary { background: #334155; }
-    button.green { background: var(--accent); }
-    button.danger { background: #991b1b; }
-    .qr-wrap { background: #fff; padding: 14px; border-radius: 12px; display: inline-block; margin: 10px 0; }
-    .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; word-break: break-all; color: #cbd5e1; margin-top: 8px; }
-    .meta { font-size: 13px; color: var(--muted); line-height: 1.5; }
-    .err { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-top: 10px; white-space: pre-wrap; }
-    .grid { display: grid; gap: 10px; margin-top: 10px; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    input, textarea { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 14px; }
-    textarea { min-height: 76px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #22c55e; --border: #334155; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+    .app { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    h1 { margin: 0; font-size: 1.1rem; }
+    label.btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    input[type="file"] { display: none; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .tab { flex: 0 0 auto; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    .tab.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .meta { font-size: 0.85rem; color: var(--muted); word-break: break-all; }
+    button.primary { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--accent); color: #052e16; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .output { background: #020617; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; white-space: pre-wrap; word-break: break-word; min-height: 110px; max-height: 320px; overflow: auto; }
+    .qr-box { display: flex; justify-content: center; align-items: center; min-height: 160px; background: #ffffff; border-radius: 12px; padding: 12px; }
+    .qr-box:empty { display: none; }
+    .qr-box img, .qr-box canvas { max-width: 240px; max-height: 240px; }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-  <div class="wrap">
-    <h1>GREEN$ Dynamic QR (Pilot)</h1>
-    <div class="sub">No secrets stored in GitHub; credentials stay in this iPhone Safari browser.</div>
-    <div class="tabs" id="tabs"></div>
-
-    <div class="card">
-      <div class="row">
-        <button class="green" onclick="fetchQr()">Get Dynamic QR</button>
-        <button class="secondary" onclick="copyToken()">Copy Token</button>
-        <button class="secondary" onclick="toggleEditor()">Manage Accounts</button>
-        <span class="meta" id="ttlText"></span>
-      </div>
-      <div class="meta" id="statusText">Add or select an account to fetch a QR token.</div>
-      <div id="errBox" class="err" style="display:none;"></div>
-      <div class="qr-wrap" id="qrBox" style="display:none;"></div>
-      <div class="mono" id="tokenBox"></div>
+  <div class="app">
+    <div class="top">
+      <h1>GREEN$ QR</h1>
+      <label class="btn" for="jsonFile">Load JSON</label>
+      <input id="jsonFile" type="file" accept=".json,application/json" />
     </div>
-
-    <div class="card" id="editorCard" style="display:none;">
-      <div class="grid">
-        <div>
-          <label for="accLabel">Account Label</label>
-          <input id="accLabel" type="text" placeholder="calvin" />
-        </div>
-        <div>
-          <label for="accUuid">Device UUID (optional)</label>
-          <input id="accUuid" type="text" placeholder="flutter.uuid" />
-        </div>
-        <div>
-          <label for="accToken">Access Token (or flutter.user JSON)</label>
-          <textarea id="accToken" placeholder="Paste accessToken or flutter.user JSON"></textarea>
-        </div>
-        <div class="row" style="margin-bottom:0;">
-          <button onclick="saveAccount()">Save Account</button>
-          <button class="secondary" onclick="clearForm()">New</button>
-          <button class="danger" id="delBtn" onclick="deleteActive()">Delete Active</button>
-        </div>
-      </div>
+    <div id="tabs" class="tabs"></div>
+    <div id="panel" class="panel" style="display:none;">
+      <div id="accountInfo" class="meta"></div>
+      <button id="fetchBtn" class="primary" type="button">Get QR</button>
+      <div id="qrBox" class="qr-box"></div>
+      <div id="output" class="output">Ready.</div>
     </div>
   </div>
+  <script>
+    let accounts = [], activeIndex = 0;
+    const tabsEl = document.getElementById("tabs"), panelEl = document.getElementById("panel"), infoEl = document.getElementById("accountInfo"), fetchBtn = document.getElementById("fetchBtn"), qrBoxEl = document.getElementById("qrBox"), outputEl = document.getElementById("output"), fileInput = document.getElementById("jsonFile");
 
-<script>
-const STORAGE_KEY = "greens_qr_profiles_v1";
-const API_URL = "https://app.greenycoins.gov.hk/customer/api/v1/dynamic_qrcode";
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const list = Array.isArray(parsed) ? parsed : parsed.accounts;
+        if (!Array.isArray(list) || list.length === 0) throw new Error("No accounts found in JSON.");
+        accounts = list;
+        activeIndex = 0;
+        renderTabs();
+        renderActive();
+      } catch (err) {
+        outputEl.textContent = "JSON Error: " + err.message;
+        panelEl.style.display = "flex";
+      } finally {
+        fileInput.value = "";
+      }
+    });
 
-let accounts = [];
-let activeId = null;
-let latestQrToken = "";
-let expiresAtMs = null;
-
-function loadProfiles() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    accounts = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(accounts)) accounts = [];
-  } catch (_) { accounts = []; }
-  if (accounts.length && !accounts.some(a => a.id === activeId)) activeId = accounts[0].id;
-  if (!accounts.length) activeId = null;
-}
-
-function saveProfiles() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
-}
-
-function parseInput(raw) {
-  const s = (raw || "").trim();
-  if (!s) return { token: "", uuid: "" };
-  if (s.startsWith("{")) {
-    try {
-      const o = JSON.parse(s);
-      return { token: (o.accessToken || "").trim(), uuid: (o.uuid || "").trim() };
-    } catch (_) { return { token: s, uuid: "" }; }
-  }
-  return { token: s.replace(/^Bearer\s+/i, ""), uuid: "" };
-}
-
-function renderTabs() {
-  const el = document.getElementById("tabs");
-  el.innerHTML = "";
-  accounts.forEach(a => {
-    const b = document.createElement("button");
-    b.className = "tab" + (a.id === activeId ? " active" : "");
-    b.textContent = a.label;
-    b.onclick = () => { activeId = a.id; renderTabs(); fillForm(); fetchQr(); };
-    el.appendChild(b);
-  });
-  document.getElementById("delBtn").style.display = activeId ? "inline-block" : "none";
-}
-
-function fillForm() {
-  const a = accounts.find(x => x.id === activeId);
-  document.getElementById("accLabel").value = a ? a.label : "calvin";
-  document.getElementById("accUuid").value = a ? (a.uuid || "") : "";
-  document.getElementById("accToken").value = a ? (a.accessToken || "") : "";
-}
-
-function clearForm() {
-  document.getElementById("accLabel").value = "";
-  document.getElementById("accUuid").value = "";
-  document.getElementById("accToken").value = "";
-}
-
-function toggleEditor() {
-  const c = document.getElementById("editorCard");
-  c.style.display = c.style.display === "none" ? "block" : "none";
-  if (c.style.display === "block") fillForm();
-}
-
-function saveAccount() {
-  const label = (document.getElementById("accLabel").value || "").trim() || "calvin";
-  const parsed = parseInput(document.getElementById("accToken").value);
-  const uuid = (document.getElementById("accUuid").value || "").trim() || parsed.uuid;
-  if (!parsed.token) { showErr("Access token is required."); return; }
-
-  const idx = accounts.findIndex(x => x.label.toLowerCase() === label.toLowerCase());
-  if (idx >= 0) {
-    accounts[idx] = { ...accounts[idx], label, accessToken: parsed.token, uuid };
-    activeId = accounts[idx].id;
-  } else {
-    const id = "acc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-    accounts.push({ id, label, accessToken: parsed.token, uuid });
-    activeId = id;
-  }
-  saveProfiles();
-  renderTabs();
-  hideErr();
-  document.getElementById("statusText").textContent = `Saved "${label}" in Safari localStorage.`;
-  fetchQr();
-}
-
-function deleteActive() {
-  if (!activeId) return;
-  accounts = accounts.filter(x => x.id !== activeId);
-  activeId = accounts.length ? accounts[0].id : null;
-  saveProfiles();
-  renderTabs();
-  fillForm();
-  document.getElementById("qrBox").style.display = "none";
-  document.getElementById("tokenBox").textContent = "";
-}
-
-function showErr(msg) {
-  const b = document.getElementById("errBox");
-  b.style.display = "block";
-  b.textContent = msg;
-}
-
-function hideErr() {
-  const b = document.getElementById("errBox");
-  b.style.display = "none";
-  b.textContent = "";
-}
-
-function copyToken() {
-  if (!latestQrToken) return;
-  navigator.clipboard?.writeText(latestQrToken).catch(() => {});
-  document.getElementById("statusText").textContent = "Copied dynamic QR token.";
-}
-
-function renderQrValue(qrVal, expVal) {
-  if (!qrVal) return;
-  hideErr();
-  latestQrToken = qrVal.trim();
-  const qrBox = document.getElementById("qrBox");
-  qrBox.style.display = "inline-block";
-  qrBox.innerHTML = "";
-  new QRCode(qrBox, { text: latestQrToken, width: 220, height: 220 });
-  document.getElementById("tokenBox").textContent = latestQrToken;
-  if (expVal) {
-    expiresAtMs = Date.parse(expVal);
-    document.getElementById("statusText").textContent = `calvin  Expires: ${expVal}`;
-  } else {
-    expiresAtMs = Date.now() + 300 * 1000;
-    document.getElementById("statusText").textContent = "calvin  Live QR from iOS Shortcut";
-  }
-}
-
-function applyQrFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  let qr = params.get("qr");
-  const exp = params.get("exp");
-  if (!qr && window.location.hash.startsWith("#qr=")) {
-    qr = decodeURIComponent(window.location.hash.slice(4));
-  }
-  if (qr) renderQrValue(qr, exp);
-}
-
-async function fetchQr() {
-  const acc = accounts.find(x => x.id === activeId);
-  if (!acc) {
-    document.getElementById("editorCard").style.display = "block";
-    return;
-  }
-  hideErr();
-  document.getElementById("statusText").textContent = `Requesting QR for ${acc.label}...`;
-
-  const headers = {
-    "Authorization": `Bearer ${acc.accessToken}`,
-    "Accept": "application/json, text/plain, */*"
-  };
-  if (acc.uuid) headers["X-Device-Id"] = acc.uuid;
-
-  try {
-    const resp = await fetch(API_URL, { method: "GET", headers });
-    const txt = await resp.text();
-    let data = {};
-    try { data = JSON.parse(txt); } catch (_) {}
-    if (!resp.ok || !data.token) {
-      throw new Error(`HTTP ${resp.status}: ${txt.slice(0, 240)}`);
+    function renderTabs() {
+      tabsEl.innerHTML = "";
+      accounts.forEach((acc, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab" + (idx === activeIndex ? " active" : "");
+        btn.textContent = acc.name || `Account ${idx + 1}`;
+        btn.onclick = () => { activeIndex = idx; renderTabs(); renderActive(); };
+        tabsEl.appendChild(btn);
+      });
     }
-    renderQrValue(data.token, data.expires_at || "");
-    if (data.ttl && !data.expires_at) {
-      expiresAtMs = Date.now() + Number(data.ttl) * 1000;
+
+    function renderActive() {
+      const acc = accounts[activeIndex];
+      if (!acc) return;
+      panelEl.style.display = "flex";
+      qrBoxEl.innerHTML = "";
+      outputEl.textContent = "Ready.";
+      const dev = acc.deviceId || acc["X-Device-Id"] || "(none)";
+      infoEl.textContent = `${acc.name || "Account"}  Device: ${dev}`;
     }
-  } catch (e) {
-    document.getElementById("qrBox").style.display = "none";
-    showErr(`Safari fetch failed: ${e.message}\nIf app.greenycoins.gov.hk lacks CORS headers for GitHub Pages, run the request via iOS Shortcuts or Scriptable instead.`);
-  }
-}
 
-setInterval(() => {
-  const el = document.getElementById("ttlText");
-  if (!expiresAtMs) return;
-  el.textContent = `TTL: ${Math.max(0, Math.floor((expiresAtMs - Date.now()) / 1000))}s`;
-}, 1000);
+    function renderQrIfPresent(data) {
+      qrBoxEl.innerHTML = "";
+      if (!data || typeof data !== "object") return;
+      const raw = data.qr_code || data.qrcode || data.qr || data.token || data.data || "";
+      if (typeof raw !== "string" || !raw) return;
+      if (raw.startsWith("data:image/")) {
+        const img = document.createElement("img");
+        img.src = raw;
+        qrBoxEl.appendChild(img);
+      } else if (/^https?:\/\//i.test(raw) && /\.(png|jpg|jpeg|webp|gif)(\?|$)/i.test(raw)) {
+        const img = document.createElement("img");
+        img.src = raw;
+        qrBoxEl.appendChild(img);
+      }
+    }
 
-loadProfiles();
-renderTabs();
-fillForm();
-applyQrFromUrl();
-</script>
+    fetchBtn.addEventListener("click", async () => {
+      const acc = accounts[activeIndex];
+      if (!acc) return;
+      const url = acc.endpoint || "https://app.greenycoins.gov.hk/customer/api/v1/dynamic_qrcode";
+      const token = (acc.token || "").replace(/^Bearer\s+/i, "").trim();
+      const deviceId = acc.deviceId || acc["X-Device-Id"] || "";
+      const headers = { "Accept": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      if (deviceId) headers["X-Device-Id"] = deviceId;
+      fetchBtn.disabled = true;
+      outputEl.textContent = "Requesting...";
+      qrBoxEl.innerHTML = "";
+      try {
+        const res = await fetch(url, { method: "GET", headers });
+        const text = await res.text();
+        let formatted = text;
+        try {
+          const json = JSON.parse(text);
+          formatted = JSON.stringify(json, null, 2);
+          renderQrIfPresent(json);
+        } catch {}
+        outputEl.textContent = `HTTP ${res.status}\n\n${formatted}`;
+      } catch (err) {
+        outputEl.textContent = "Request Failed: " + err.message;
+      } finally {
+        fetchBtn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
